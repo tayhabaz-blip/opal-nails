@@ -5,3 +5,4 @@ pydantic==2.14.1
 python-multipart==0.0.32
 pillow==13.0.0
 tzdata==2026.5
+pywebpush==2.5.0
