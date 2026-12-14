@@ -274,6 +274,8 @@ body.admin>*:not(#adm):not(script){display:none!important}
 .lvb i{font-style:normal;font-size:1.5rem;flex:none}.lvb span{flex:1;font-size:.92rem;line-height:1.35}.lvb b{display:block;font-size:1rem}.lvb em{font-style:normal;opacity:.7;padding:6px;flex:none}
 .lvb.k-new{background:#1a5e36}.lvb.k-cancel{background:#a3264f}.lvb.out{opacity:0;transform:translateY(-14px)}
 @keyframes lvin{from{opacity:0;transform:translateY(-18px)}}
+.nc{background:linear-gradient(140deg,#fff,#fde3ea);border:2px solid #c2457a;border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 10px 28px rgba(194,69,122,.18)}.nc h3{margin:0 0 10px;font-size:1.35rem;color:#8c2b55}
+.ni{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px dashed #f0b6c8}.ni i{font-style:normal;font-size:1.5rem;flex:none;width:34px;text-align:center}.ni b{display:block;font-size:1.05rem}.ni p{margin:2px 0 0;color:var(--muted);font-size:.92rem}.ni .sb{min-height:42px;margin-top:8px;font-size:.92rem;display:inline-flex}
 .offline{background:#fff7e6;border:1px solid #f3d9a4;color:#7a5a1c;border-radius:14px;padding:10px 14px;font-size:.88rem;margin:0 0 14px;text-align:center}
 </style>
 <script>
@@ -550,7 +552,7 @@ function remindText(b){return'שלום '+b.name+', תזכורת לתור שלך 
 function adminPanel(){
  A.innerHTML='<div class="ah"><h2>ניהול הסטודיו</h2><div><a class="rm" href="#">לאתר</a> · <a class="rm" href="#admin" id="lo">יציאה</a></div></div>'
  +'<nav class="atabs" id="atabs"><button type="button" data-t="cal" class="on">יומן</button><button type="button" data-t="wl">ממתינות <span class="cnt" id="wc"></span></button><button type="button" data-t="rv">המלצות <span class="cnt" id="rc"></span></button><button type="button" data-t="set">הגדרות</button></nav>'
- +'<section data-p="cal"><div id="pcard"></div><div class="wbar"><button type="button" class="wb" id="wp" aria-label="שבוע קודם">›</button><b id="wl"></b><button type="button" class="wb" id="wn" aria-label="שבוע הבא">‹</button><button type="button" class="wt" id="wt">היום</button></div><div class="lgd" id="lgd"></div><div id="wg" class="wg"></div><p class="wsum" id="ws"></p><p class="whint">לחיצה על משבצת ריקה ביומן פותחת תור חדש בשעה הזו. לחיצה על תור פותחת את הפרטים.</p></section>'
+ +'<section data-p="cal"><div id="ncard"></div><div id="pcard"></div><div class="wbar"><button type="button" class="wb" id="wp" aria-label="שבוע קודם">›</button><b id="wl"></b><button type="button" class="wb" id="wn" aria-label="שבוע הבא">‹</button><button type="button" class="wt" id="wt">היום</button></div><div class="lgd" id="lgd"></div><div id="wg" class="wg"></div><p class="wsum" id="ws"></p><p class="whint">לחיצה על משבצת ריקה ביומן פותחת תור חדש בשעה הזו. לחיצה על תור פותחת את הפרטים.</p></section>'
  +'<section data-p="wl" hidden><div id="wlist"></div></section>'
  +'<section data-p="rv" hidden><div id="rp"></div><div class="acard"><h3>הוספת המלצה ידנית</h3><p class="sm">רק באישור הלקוחה</p><input id="rn" placeholder="שם הלקוחה"><textarea id="rt" placeholder="ההמלצה" style="margin-top:8px"></textarea><button type="button" class="btn" id="rs">הוספה</button></div></section>'
  +'<section data-p="set" hidden><div class="acard"><h3>שעות עבודה</h3><p class="sm">השעה השנייה היא השעה האחרונה שאפשר להתחיל בה תור.</p><div id="hrs2"></div><button type="button" class="btn" id="hs">שמירת שעות</button></div>'
@@ -572,7 +574,7 @@ function adminPanel(){
  $('gf').onchange=function(){var fs=[].slice.call(this.files),cat=$('gc').value,inp=this,k=0,bad=0,why='';msg('מעלה '+fs.length+' תמונות…');
   (function next(){if(k>=fs.length){inp.value='';msg(bad?(bad==fs.length?'התמונות לא עלו':(fs.length-bad)+' תמונות עלו, '+bad+' לא עלו')+(why?': '+why:''):'התמונות עלו',!!bad);loadGal();return}
    var fd=new FormData();fd.append('cat',cat);fd.append('file',fs[k++]);A_('/api/admin/gallery',{body:fd,timeout:60000}).then(next,function(x){bad++;why=x.message;if(x.status!==401)next()})})()};
- loadB();loadW();loadVac();loadRev();loadGal();loadCol();pushUI();FEED=-1;feed();clearInterval(aTimer);
+ loadB();loadW();loadVac();loadRev();loadGal();loadCol();pushUI();newsUI();FEED=-1;feed();clearInterval(aTimer);
  aTimer=setInterval(function(){if(location.hash=='#admin'&&TOKEN&&!SHEET&&AW.tab=='cal')loadB()},60000);
  clearInterval(feed.t);feed.t=setInterval(function(){if(location.hash=='#admin'&&TOKEN&&!document.hidden)feed()},15000)}
 
@@ -680,6 +682,17 @@ function loadW(){A_('/api/admin/waitlist').then(function(j){var b=$('wlist');if(
    +'<button type="button" class="sb bk1">קביעת תור</button><button type="button" class="sb warn rm1">הסרה</button></div>';
   d.querySelector('.bk1').onclick=function(){openNew({tel:x.tel,name:x.name,date:x.date,start:x.start,wid:x.id,ids:SV.filter(function(s){return x.services.indexOf(s.n)>=0}).map(function(s){return s.id})})};
   d.querySelector('.rm1').onclick=function(){var me=this;if(!me.dataset.a){me.dataset.a=1;me.textContent='לחצי שוב';return}A_('/api/admin/waitlist/'+x.id,{method:'DELETE'}).then(function(){msg('הוסרה מרשימת ההמתנה');loadW();loadB()})};b.appendChild(d)})})}
+
+// ---------- כרטיס "מה חדש": כל מה שאופל ביקשה, במקום אחד, עד שהיא לוחצת "הבנתי"
+function newsUI(){var c=$('ncard');if(!c)return;var seen=0;try{seen=localStorage.getItem('opalNews1')}catch(e){}if(seen){c.innerHTML='';return}
+ var it=[['⏳','רשימת המתנה לשעה מסוימת','לקוחה לוחצת על שעה תפוסה ונרשמת. כשמישהי מבטלת, השעה מוצעת אוטומטית לראשונה ברשימה, והיא מאשרת בלחיצה.','wl','לרשימת ההמתנה'],
+  ['❌','הלקוחות מבטלות לבד','באתר, תחת "התור שלך". הן מקבלות אישור על הביטול, ואת מקבלת עדכון.','',''],
+  ['🕐','תורים בשעות עגולות','8:00, 9:00, 10:00… בלי חצאי שעות.','',''],
+  ['🔔','עדכונים בלייב','באנר כאן בפנים על כל תור חדש, ביטול והרשמה להמתנה. ובחוץ, התראה לטלפון אחרי שמפעילים פעם אחת.','push','הפעלת התראות'],
+  ['🎨','כל טיפול בצבע משלו','מבנה אנטומי ורוד, פדיקור תכלת, לק ג׳ל ברגליים ירוק, וכן הלאה. אפשר לשנות כל צבע.','set','לשינוי הצבעים']];
+ c.innerHTML='<div class="nc"><h3>✨ חדש! כל מה שביקשת</h3>'+it.map(function(x){return'<div class="ni"><i>'+x[0]+'</i><div><b>'+x[1]+'</b><p>'+x[2]+'</p>'+(x[3]?'<button type="button" class="sb" data-go="'+x[3]+'">'+x[4]+'</button>':'')+'</div></div>'}).join('')+'<button type="button" class="btn" id="nok">הבנתי, תודה 💗</button></div>';
+ c.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){var g=b.dataset.go;if(g=='push'){var x=$('pon')||$('pon2');if(x)x.click();else{tabGo('set');setTimeout(function(){$('pset').scrollIntoView({behavior:'smooth',block:'center'})},100)}}else if(g=='set'){tabGo('set');setTimeout(function(){$('colg').scrollIntoView({behavior:'smooth',block:'center'})},100)}else tabGo(g)}});
+ $('nok').onclick=function(){try{localStorage.setItem('opalNews1','1')}catch(e){}c.innerHTML=''}}
 
 // ---------- צבעים
 function legend(){var l=$('lgd');if(!l)return;l.innerHTML=SV.map(function(s){return'<span><i style="background:'+COL[s.id]+'"></i>'+SHORT[s.id]+'</span>'}).join('')+'<span><i class="ofi"></i>ממתינה לאישור</span>'}
